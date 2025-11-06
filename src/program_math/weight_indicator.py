@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from .exceptions import NoIndicatorsException, MissingIndicatorsException, CutNotFoundException
 
 class WeightedIndicator:
     def __init__(self, weights_dict):
@@ -10,8 +11,7 @@ class WeightedIndicator:
         indicator_names = list(self.weights_dict.keys())
         
         if not indicator_names:
-            print("В словаре весов нет показателей")
-            return None
+            raise NoIndicatorsException("В словаре весов нет показателей")
         
         missing_indicators = []
         for indicator in indicator_names:
@@ -20,24 +20,21 @@ class WeightedIndicator:
         
         if missing_indicators:
             print(f"Показатели не найдены в кубе: {missing_indicators}")
-            print(f"Доступные показатели в кубе: {cube.indicators}")
-            return None
+            raise MissingIndicatorsException("В словаре весов нет показателей")
         
         if year not in cube.year_to_idx:
-            print(f"Год {year} не найден в кубе")
-            return None
-        
+            raise CutNotFoundException(f"Год {year} не найден в кубе")
+
         weighted_table = np.zeros((len(indicator_names), len(cube.regions)))
         
         print(f"Создаем таблицу размером: {weighted_table.shape} (показатели × регионы)")
-        
         for i, indicator in enumerate(indicator_names):
             year_data = cube.get_col_data(year, indicator)
+            print(f'{year_data=}')
             weight = self.weights_dict[indicator]
             
             weighted_data = year_data * weight
             weighted_table[i, :] = weighted_data
-        
         self.weighted_indicators[name] = {
             'data': weighted_table,
             'indicators': indicator_names,  # список показателей
@@ -50,17 +47,14 @@ class WeightedIndicator:
     def get_weighted_table(self, weighted_indicator_name):
         """Получить всю таблицу взвешенных данных по показателю"""
         if weighted_indicator_name not in self.weighted_indicators:
-            print(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
-            print(f"Доступные взвешенные показатели: {list(self.weighted_indicators.keys())}")
-            return None
+            raise MissingIndicatorsException("В словаре весов нет показателей")(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
         
         return self.weighted_indicators[weighted_indicator_name]['data']
     
     def get_weighted_dataframe(self, weighted_indicator_name):
         """Получить таблицу в виде DataFrame с названиями показателей и регионов"""
         if weighted_indicator_name not in self.weighted_indicators:
-            print(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
-            return None
+            raise MissingIndicatorsException(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
         
         data = self.weighted_indicators[weighted_indicator_name]
         df = pd.DataFrame(
@@ -73,14 +67,10 @@ class WeightedIndicator:
     def get_region_data(self, weighted_indicator_name, region):
         """Получить данные по всем показателям для конкретного региона"""
         if weighted_indicator_name not in self.weighted_indicators:
-            print(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
-            return None
-        
+            raise MissingIndicatorsException(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
         data = self.weighted_indicators[weighted_indicator_name]
         if region not in data['regions']:
-            print(f"Регион '{region}' не найден в таблице")
-            return None
-        
+            raise MissingIndicatorsException(f"Регион '{region}' не найден в таблице")
         idx = data['regions'].index(region)
         return {
             'indicators': data['indicators'],
@@ -93,13 +83,11 @@ class WeightedIndicator:
     def get_indicator_data(self, weighted_indicator_name, indicator):
         """Получить данные по всем регионам для конкретного показателя"""
         if weighted_indicator_name not in self.weighted_indicators:
-            print(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
-            return None
+            raise MissingIndicatorsException(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
         
         data = self.weighted_indicators[weighted_indicator_name]
         if indicator not in data['indicators']:
-            print(f"Показатель '{indicator}' не найден в таблице")
-            return None
+            raise MissingIndicatorsException(f"Показатель '{indicator}' не найден в таблице")
         
         idx = data['indicators'].index(indicator)
         return {
@@ -113,17 +101,13 @@ class WeightedIndicator:
     def get_all_regions(self, weighted_indicator_name):
         """Получить список всех регионов для взвешенного показателя"""
         if weighted_indicator_name not in self.weighted_indicators:
-            print(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
-            return None
-        
+            raise MissingIndicatorsException(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
         return self.weighted_indicators[weighted_indicator_name]['regions']
     
     def get_all_indicators(self, weighted_indicator_name):
         """Получить список всех показателей для взвешенного показателя"""
         if weighted_indicator_name not in self.weighted_indicators:
-            print(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
-            return None
-        
+            raise MissingIndicatorsException(f"Взвешенный показатель '{weighted_indicator_name}' не найден")
         return self.weighted_indicators[weighted_indicator_name]['indicators']
     
     def info(self):

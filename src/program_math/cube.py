@@ -1,4 +1,5 @@
 import numpy as np
+from .exceptions import ConflictException
 
 class Cube:
     def __init__(self, population_formatted=None, name="Население"):
@@ -39,8 +40,7 @@ class Cube:
     def add_indicator(self, new_data_formatted, indicator_name):
         """Добавляет новый показатель в куб, автоматически дополняя регионы и годы"""
         if indicator_name in self.indicators:
-            print(f"Показатель '{indicator_name}' уже есть в кубе")
-            return
+            raise ConflictException(f"Показатель '{indicator_name}' уже есть в кубе")
 
         new_row_labels, new_col_labels, new_data_df = new_data_formatted
         

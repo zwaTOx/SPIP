@@ -1,5 +1,6 @@
 import numpy as np
 from .cube import Cube
+from .exceptions import ConflictException, FormulaCalculationException, MethodNotFoundException, MissingIndicatorsException
 
 class BaseIndicator(Cube):
     """Класс для работы с базовыми показателями и их преобразованием"""
@@ -8,19 +9,14 @@ class BaseIndicator(Cube):
         super().__init__(population_formatted, name)
         
     def fill_missing_values(self, indicator_name, method='zero', custom_value=None):
-        """Заменяет пропущенные значения (NaN/None) в указанном показателе"""
+        """Заменяет пропущенные значения в указанном показателе"""
         if indicator_name not in self.indicator_to_idx:
-            print(f"Показатель '{indicator_name}' не найден в кубе")
-            return
-        
+            raise MissingIndicatorsException(f"Показатель '{indicator_name}' не найден в кубе")
+
         indicator_idx = self.indicator_to_idx[indicator_name]
         data = self.cube[:, :, indicator_idx]
 
         mask = np.isnan(data)
-        
-        if not np.any(mask):
-            print(f"В показателе '{indicator_name}' нет пропущенных значений")
-            return
 
         if method == 'zero':
             fill_value = 0
@@ -51,16 +47,14 @@ class BaseIndicator(Cube):
     def create_custom_indicator(self, formula, new_indicator_name):
         """Создает новый показатель по пользовательской формуле"""
         if new_indicator_name in self.indicators:
-            print(f"Показатель '{new_indicator_name}' уже существует")
-            return
+            raise ConflictException(f"Показатель '{new_indicator_name}' уже существует")
 
         import re
         indicators_in_formula = re.findall(r'"([^"]+)"', formula)
         
         for indicator in indicators_in_formula:
             if indicator not in self.indicator_to_idx:
-                print(f"Показатель '{indicator}' не найден в кубе")
-                return
+                raise MissingIndicatorsException(f"Показатель '{indicator}' не найден в кубе")
 
         new_cube = np.zeros((self.cube.shape[0], self.cube.shape[1], self.cube.shape[2] + 1))
         new_cube[:, :, :self.cube.shape[2]] = self.cube
@@ -76,8 +70,7 @@ class BaseIndicator(Cube):
             result = np.where(np.isnan(result), np.nan, result)
             new_cube[:, :, -1] = result
         except Exception as e:
-            print(f"Ошибка при вычислении формулы: {e}")
-            return
+            raise FormulaCalculationException(f"Ошибка при вычислении формулы: {e}")
 
         self.cube = new_cube
         self.indicators.append(new_indicator_name)

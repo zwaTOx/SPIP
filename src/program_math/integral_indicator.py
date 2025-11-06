@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 from program_math.weight_indicator import WeightedIndicator
+from .exceptions import CutNotFoundException, DataNotFoundException, MissingIndicatorsException
 
 class IntegralIndicator:
     def __init__(self):
@@ -14,12 +15,10 @@ class IntegralIndicator:
         weighted_table = weighted_indicator.get_weighted_dataframe(weighted_indicator_name)
         
         if weighted_table is None:
-            print(f"Не удалось получить взвешенную таблицу '{weighted_indicator_name}'")
-            return None
+            raise DataNotFoundException(f"Не удалось получить взвешенную таблицу '{weighted_indicator_name}'")
 
         if weighted_indicator_name not in weighted_indicator.weighted_indicators:
-            print(f"Метаданные для '{weighted_indicator_name}' не найдены")
-            return None
+            raise DataNotFoundException(f"Метаданные для '{weighted_indicator_name}' не найдены")
         
         metadata = weighted_indicator.weighted_indicators[weighted_indicator_name]
         indicators = metadata['indicators']
@@ -29,9 +28,7 @@ class IntegralIndicator:
         print(type(base_year))
         
         if year is not None and year != base_year:
-            print(f"Ошибка: Запрашиваемый год {year} не совпадает с годом данных {base_year}")
-            print(f"Доступен только год: {base_year}")
-            return None
+            raise CutNotFoundException(f"Запрашиваемый год {year} не совпадает с годом данных {base_year}")
         year = base_year
         
         print(f"Расчет интегрального показателя '{name}'")
@@ -51,8 +48,7 @@ class IntegralIndicator:
     def get_integral_dataframe(self, integral_indicator_name):
         """Получить интегральный показатель в виде DataFrame"""
         if integral_indicator_name not in self.integral_indicators:
-            print(f"Интегральный показатель '{integral_indicator_name}' не найден")
-            return None
+            raise MissingIndicatorsException(f"Интегральный показатель '{integral_indicator_name}' не найден")
         
         data = self.integral_indicators[integral_indicator_name]
         df = pd.DataFrame({
@@ -64,13 +60,11 @@ class IntegralIndicator:
     def get_region_value(self, integral_indicator_name, region):
         """Получить значение интегрального показателя для региона"""
         if integral_indicator_name not in self.integral_indicators:
-            print(f"Интегральный показатель '{integral_indicator_name}' не найден")
-            return None
+            raise MissingIndicatorsException(f"Интегральный показатель '{integral_indicator_name}' не найден")
         
         data = self.integral_indicators[integral_indicator_name]
         if region not in data['regions']:
-            print(f"Регион '{region}' не найден")
-            return None
+            raise MissingIndicatorsException(f"Регион '{region}' не найден")
         
         idx = data['regions'].index(region)
         return data['values'][idx]
